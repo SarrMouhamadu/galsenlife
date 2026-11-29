@@ -1,0 +1,21 @@
+# Unreal Engine 5 — Full iOS (.gitignore)
+Binaries/
+Build/
+DerivedDataCache/
+Intermediate/
+Saved/
+Script/
+*.xcodeproj
+*.xcworkspace
+*.sln
+*.suo
+*.opensdf
+*.sdf
+*.VC.db
+*.VC.opendb
+.vs/
+.vscode/
+.idea/
+.DS_Store
+*.ipa
+*.xcarchive
