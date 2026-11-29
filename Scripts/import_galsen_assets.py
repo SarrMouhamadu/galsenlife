@@ -147,6 +147,61 @@ def import_vehicles_glb() -> None:
         print(f"[GALSEN UE5] {len(tasks)} vehicules GLB importes dans /Game/Vehicles/Meshes")
 
 
+def build_dakar_plateau_level() -> None:
+    level_path = "/Game/Maps/L_Dakar_Plateau"
+    level_sub = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+    actor_sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    level_sub.new_level(level_path)
+
+    # Éclairage cinématique Dakar (Soleil + SkyAtmosphere + SkyLight + Brouillard atmosphérique)
+    sun = actor_sub.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(0, 0, 500), unreal.Rotator(-42, 35, 0))
+    if sun:
+        sun.set_actor_label("Dakar_Sun")
+        sun.light_component.set_intensity(10.0)
+        sun.light_component.set_light_color(unreal.LinearColor(1.0, 0.94, 0.84, 1.0))
+        sun.light_component.set_atmosphere_sun_light(True)
+
+    actor_sub.spawn_actor_from_class(unreal.SkyAtmosphere, unreal.Vector(0, 0, 0))
+    sky_light = actor_sub.spawn_actor_from_class(unreal.SkyLight, unreal.Vector(0, 0, 300))
+    if sky_light:
+        sky_light.light_component.set_real_time_capture(True)
+    actor_sub.spawn_actor_from_class(unreal.ExponentialHeightFog, unreal.Vector(0, 0, 0))
+
+    # Sol de base Place de l'Indépendance + PlayerStart
+    floor = actor_sub.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0, 0, -10))
+    if floor:
+        floor.set_actor_label("Dakar_Ground")
+        cube_mesh = unreal.EditorAssetLibrary.load_asset("/Engine/BasicShapes/Cube")
+        if cube_mesh:
+            floor.static_mesh_component.set_static_mesh(cube_mesh)
+        floor.set_actor_scale3d(unreal.Vector(2500.0, 2500.0, 0.2))
+
+    actor_sub.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(0, 0, 120))
+
+    # Acteurs C++ Dakar V2 (Routes GeoJSON, Trafic, Activités de rue)
+    gis_cls = unreal.load_class(None, "/Script/GalsenLife.DakarCityGeoJsonActor")
+    if gis_cls:
+        gis_actor = actor_sub.spawn_actor_from_class(gis_cls, unreal.Vector(0, 0, 0))
+        if gis_actor:
+            gis_actor.set_actor_label("DakarCityGeoJson")
+            gis_actor.build_roads_from_geo_json()
+
+    traffic_cls = unreal.load_class(None, "/Script/GalsenLife.DakarTrafficManager")
+    if traffic_cls:
+        tm = actor_sub.spawn_actor_from_class(traffic_cls, unreal.Vector(0, 0, 0))
+        if tm:
+            tm.set_actor_label("DakarTrafficManager")
+
+    act_cls = unreal.load_class(None, "/Script/GalsenLife.DakarStreetActivitiesActor")
+    if act_cls:
+        sa = actor_sub.spawn_actor_from_class(act_cls, unreal.Vector(0, 0, 0))
+        if sa:
+            sa.set_actor_label("DakarStreetActivities")
+
+    level_sub.save_current_level()
+    print(f"[GALSEN UE5] Map jouable generee et sauvegardee : {level_path}")
+
+
 def main() -> None:
     copy_geojson_data()
     if unreal is None:
@@ -155,8 +210,9 @@ def main() -> None:
     import_hdris()
     import_pbr_materials()
     import_vehicles_glb()
+    build_dakar_plateau_level()
     unreal.EditorAssetLibrary.save_directory("/Game", only_if_is_dirty=True, recursive=True)
-    print("[GALSEN UE5] Import complet termine avec succes !")
+    print("[GALSEN UE5] Import complet + Map L_Dakar_Plateau termines avec succes !")
 
 
 if __name__ == "__main__":
