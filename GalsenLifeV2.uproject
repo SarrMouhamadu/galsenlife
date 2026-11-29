@@ -33,10 +33,6 @@
 			"Enabled": true
 		},
 		{
-			"Name": "GLTFImporter",
-			"Enabled": true
-		},
-		{
 			"Name": "PythonScriptPlugin",
 			"Enabled": true
 		},
